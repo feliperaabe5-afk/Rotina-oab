@@ -1,0 +1,18 @@
+COMO GERAR O APK
+
+Opção A - Android Studio (computador)
+1. Extraia o zip e abra a pasta RotinaOAB no Android Studio.
+2. Aguarde a sincronização (se pedir a versão do Gradle, use 8.9).
+3. Menu Build > Build APK(s).
+4. O arquivo fica em app/build/outputs/apk/debug/app-debug.apk
+
+Opção B - GitHub (sem instalar programas)
+1. Crie um repositório PRIVADO e envie o conteúdo da pasta RotinaOAB.
+2. Confirme que .github/workflows/apk.yml foi enviado (pasta oculta).
+   Se não foi, use Add file > Create new file com esse caminho e cole o conteúdo.
+3. Aba Actions > Gerar APK > Run workflow.
+4. Ao terminar, baixe RotinaOAB-apk, extraia e passe o app-debug.apk ao celular.
+
+No celular: abra o APK e autorize a instalação de fontes desconhecidas.
+Os registros ficam só no aparelho. Desinstalar o app apaga os registros.
+Um APK novo gerado no GitHub tem outra chave: é preciso desinstalar o anterior.

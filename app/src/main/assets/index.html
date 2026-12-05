@@ -1,0 +1,217 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Rotina 2ª Fase OAB</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* layout: cabeçalho com contagem, abas, uma coluna de painéis; semana como grade de 7 dias */
+:root{--bg:#f3f4f7;--surf:#fff;--ink:#161b2b;--mut:#5a6175;--line:#dcdfe7;--acc:#8e1f3c;--acc-ink:#fff;--series:#2a78d6;--ok:#0a7a0a;--bad:#b83232;
+--fd:'Source Serif 4',Georgia,serif;--fb:'IBM Plex Sans',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10131c;--surf:#191d29;--ink:#e9ebf2;--mut:#9aa1b5;--line:#2c3244;--acc:#e2798f;--acc-ink:#1d0a10;--series:#3987e5;--ok:#4cc24c;--bad:#ef7b7b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10131c;--surf:#191d29;--ink:#e9ebf2;--mut:#9aa1b5;--line:#2c3244;--acc:#e2798f;--acc-ink:#1d0a10;--series:#3987e5;--ok:#4cc24c;--bad:#ef7b7b;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--fb)}
+.wrap{max-width:760px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:var(--fd);margin:0;text-wrap:balance}h1{font-size:28px}h2{font-size:19px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.mut{color:var(--mut);font-size:13px}
+nav{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin:18px 0}
+nav a{padding:9px 11px;color:var(--mut);text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500}
+nav a[aria-current]{color:var(--ink);border-color:var(--acc)}
+section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}[hidden]{display:none!important}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0;display:grid;gap:12px}
+.goal{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;border-top:1px solid var(--line);padding-top:12px}
+.bar{grid-column:1/-1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--series)}
+.bar.done i{background:var(--ok)}
+button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:5px;border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:8px 13px}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--series);outline-offset:2px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.day{border:1px solid var(--line);border-radius:5px;padding:6px 2px;text-align:center;font-size:12px;min-width:0}
+.day.now{border:2px solid var(--acc)}.day b{display:block;font-size:15px}.day.full{color:var(--ok)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:620px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:12px}.tile strong{display:block;font:700 26px var(--fd)}
+form{display:grid;gap:12px}label{display:grid;gap:4px;font-size:13px;font-weight:500;min-width:0}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:8px;min-width:0;width:100%;box-sizing:border-box}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.item{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px;align-items:center}.item>div{min-width:0;overflow-wrap:anywhere}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);font-size:14px}
+table.mt th,table.mt td{padding:7px 3px;font-size:12px}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font:11px var(--fb)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+#msg{min-height:20px;font-weight:500}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:5px 9px;border-radius:4px;font-size:12px;z-index:20}
+</style>
+<div class="wrap">
+<header class="top"><div><h1>Rotina 2ª Fase OAB</h1><div class="mut" id="sub"></div></div><div class="mut" id="count"></div></header>
+<nav id="nav"><a href="#hoje">Hoje</a><a href="#registrar">Registrar</a><a href="#estatisticas">Estatísticas</a><a href="#historico">Histórico</a><a href="#ajustes">Ajustes</a></nav>
+<div id="msg" role="status" class="mut">Carregando seus registros…</div>
+<section id="hoje"></section>
+<section id="registrar" hidden><div class="panel"><h2 id="ftitle">Novo resultado</h2>
+<form id="form">
+<div class="chips" id="types"></div>
+<div class="row"><label>Data<input type="date" id="fdate" required></label><label><span id="temal">Matéria ou tema</span><input id="ftema" list="temas" maxlength="80" placeholder="Ex.: Apelação"></label></div>
+<datalist id="temas"></datalist>
+<label id="bmin">Minutos de aula<input type="number" id="fmin" min="1" max="900" step="1" inputmode="numeric"></label>
+<label id="bpeca">Nota da peça (0 a 5)<input type="number" id="fpeca" min="0" max="5" step="0.05" inputmode="decimal"></label>
+<div id="bq"><div class="mut">Nota de cada questão (0 a 1,25). Deixe em branco as que não fez.</div><div class="row">
+<label>Questão 1<input type="number" id="q0" min="0" max="1.25" step="0.05"></label><label>Questão 2<input type="number" id="q1" min="0" max="1.25" step="0.05"></label><label>Questão 3<input type="number" id="q2" min="0" max="1.25" step="0.05"></label><label>Questão 4<input type="number" id="q3" min="0" max="1.25" step="0.05"></label></div></div>
+<label>Anotações (erros, o que revisar)<textarea id="fobs" rows="3" maxlength="1000"></textarea></label>
+<div class="chips"><button class="pri" id="save" disabled>Salvar resultado</button><button type="button" id="cancel" hidden>Cancelar edição</button></div>
+</form></div></section>
+<section id="estatisticas" hidden></section>
+<section id="historico" hidden></section>
+<section id="ajustes" hidden><div class="panel"><h2>Ajustes</h2><form id="cform">
+<div class="row"><label>Área da 2ª fase<select id="carea"><option value="">Escolher</option><option>Direito Administrativo</option><option>Direito Civil</option><option>Direito Constitucional</option><option>Direito Empresarial</option><option>Direito Penal</option><option>Direito do Trabalho</option><option>Direito Tributário</option></select></label>
+<label>Data da prova<input type="date" id="cprova"></label><label>Meta de aula por dia (horas)<input type="number" id="choras" min="0.5" max="12" step="0.5" required></label></div>
+<div><div class="mut">Dias com aula</div><div class="chips" id="cdias"></div></div>
+<div><button class="pri" id="csave" disabled>Salvar ajustes</button></div></form></div></section>
+</div>
+<div id="tip" hidden></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const NOMES={aula:'Aula',questoes:'Questões',peca:'Peça',simulado:'Simulado'};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>new Date(s+'T12:00:00');
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const weekStart=s=>add(s,-pd(s).getDay());
+const br=s=>s.slice(8)+'/'+s.slice(5,7);
+const num=(v,c=1)=>v.toLocaleString('pt-BR',{maximumFractionDigits:c});
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const sum=a=>a.reduce((x,y)=>x+y,0);
+let cfg={area:'',prova:'',horas:2,dias:[1,2,3,4,5]},recs=[],store=null,tipo='aula',editing=null,ready=false,armed=null;
+const today=()=>iso(new Date());
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+// meta na escala 0-10: dez/2026 = 6, jan/2027 = 7, a partir de fev/2027 = 8
+const metaMes=m=>m<='2026-12'?6:m==='2027-01'?7:8;
+// peças e questões feitas fora do simulado: 70, 80 e 90%
+const metaTreino=m=>metaMes(m)+1;
+const mesNome=m=>MESES[+m.slice(5)-1]+'/'+m.slice(0,4);
+
+const qs=r=>(r.q||[]).filter(v=>typeof v==='number');
+const total=r=>(r.peca||0)+sum(qs(r));
+const on=d=>recs.filter(r=>r.data===d);
+const done=(list,k)=>k==='aula'?sum(list.filter(r=>r.tipo==='aula').map(r=>r.min||0)):k==='questoes'?sum(list.filter(r=>r.tipo==='questoes').map(r=>qs(r).length)):list.filter(r=>r.tipo===k).length;
+function goals(d){const w=pd(d).getDay(),g=[];
+ if(cfg.dias.includes(w))g.push(['aula',cfg.horas*60]);
+ if(w===1||w===3)g.push(['questoes',4]);
+ if(w===2||w===4)g.push(['peca',1]);
+ if(w===6)g.push(['simulado',1]);return g}
+const label=(k,t)=>k==='aula'?num(t/60)+' h de aula':k==='questoes'?'4 questões':k==='peca'?'1 peça':'Simulado';
+const amount=(k,v,t)=>k==='aula'?num(v/60,2)+' de '+num(t/60)+' h':v+' de '+t;
+function weekTotals(m){const days=[0,1,2,3,4,5,6].map(i=>add(m,i)),list=recs.filter(r=>r.data>=m&&r.data<=days[6]),t={};
+ days.forEach(d=>goals(d).forEach(([k,v])=>t[k]=(t[k]||0)+v));
+ return Object.entries(t).map(([k,v])=>({k,t:v,v:done(list,k)}))}
+const adher=m=>{const w=weekTotals(m);return w.length?Math.round(100*avg(w.map(x=>Math.min(1,x.v/x.t)))):0};
+const full=d=>{const g=goals(d),l=on(d);return g.length>0&&g.every(([k,t])=>done(l,k)>=t)};
+function streak(){if(!recs.length)return 0;const first=recs.reduce((a,r)=>r.data<a?r.data:a,today());let n=0;
+ for(let d=today();d>=first;d=add(d,-1)){if(!goals(d).length)continue;if(full(d))n++;else if(d!==today())break}return n}
+
+const goalRow=(name,txt,p,extra='')=>`<div class="goal"><div><b>${name}</b><div class="mut">${txt}</div></div><div>${p>=1?'<span class="ok">✓ Feito</span>':extra}</div><div class="bar${p>=1?' done':''}"><i style="width:${Math.min(100,p*100)}%"></i></div></div>`;
+function renderHoje(){const d=today(),l=on(d),m=weekStart(d);
+ const g=goals(d).map(([k,t])=>{const v=done(l,k);return goalRow(label(k,t),amount(k,v,t),v/t,`<button data-go="${k}">Registrar</button>`)}).join('');
+ const wk=[0,1,2,3,4,5,6].map(i=>{const x=add(m,i),gs=goals(x),n=gs.filter(([k,t])=>done(on(x),k)>=t).length;
+  return `<div class="day${x===d?' now':''}${full(x)?' full':''}" title="${esc(gs.map(a=>label(...a)).join(', ')||'Descanso')}">${DS[pd(x).getDay()]}<b>${pd(x).getDate()}</b>${gs.length?n+'/'+gs.length:'livre'}</div>`}).join('');
+ const wt=weekTotals(m).map(({k,t,v})=>goalRow({aula:'Horas de aula',questoes:'Questões',peca:'Peças',simulado:'Simulado'}[k],amount(k,v,t),v/t)).join('');
+ const plan=[0,1,2,3,4,5,6].map(w=>{const x=add(m,w);return `<tr><th>${DS[w]}</th><td>${esc(goals(x).map(a=>label(...a)).join(' + ')||'Descanso')}</td></tr>`}).join('');
+ $('hoje').innerHTML=`<div class="panel"><h2>Metas de hoje · ${DS[pd(d).getDay()]}, ${br(d)}</h2>${g||'<div>Dia de descanso. Se estudar, registre mesmo assim: conta na semana.</div>'}</div>
+ <div class="panel"><h2>Esta semana · ${adher(m)}%</h2><div class="week">${wk}</div>${wt}</div>
+ <div class="panel"><h2>Seu cronograma</h2><div class="tw"><table>${plan}</table></div></div>`}
+
+function chart(pts,max,ref,kind,empty){if(!pts.length)return `<div class="mut">${empty}</div>`;
+ const W=Math.max(280,Math.min(700,innerWidth-70)),H=200,L=30,R=10,T=14,B=24,y=v=>T+(H-T-B)*(1-v/max),step=(W-L-R)/pts.length,x=i=>L+step*(i+.5);
+ let s=[0,max/2,max].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${y(v)+4}" text-anchor="end">${num(v)}</text>`).join('');
+ if(kind==='line'){s+=`<polyline fill="none" stroke="var(--series)" stroke-width="2" points="${pts.map((p,i)=>x(i)+','+y(p.v)).join(' ')}"/>`+pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="4.5" fill="var(--series)" stroke="var(--surf)" stroke-width="2"/>`).join('')}
+ else s+=pts.map((p,i)=>{const w=Math.min(34,step*.6),h=y(0)-y(p.v),r=Math.min(4,h);return h>0?`<path fill="var(--series)" d="M${x(i)-w/2} ${y(0)}v${r-h}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}v${h-r}z"/>`:''}).join('');
+ if(ref!=null)s+=`<line x1="${L}" x2="${W-R}" y1="${y(ref.v)}" y2="${y(ref.v)}" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="${W-R}" y="${y(ref.v)-5}" text-anchor="end">${ref.t}</text>`;
+ const every=Math.ceil(pts.length/(W<420?5:8));
+ s+=pts.map((p,i)=>(i%every?'':`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${p.x}</text>`)+`<rect x="${x(i)-step/2}" y="0" width="${step}" height="${H}" fill="transparent" data-tip="${esc(p.tip)}"/>`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`}
+function renderStats(){const asc=[...recs].sort((a,b)=>a.data.localeCompare(b.data));
+ const sims=asc.filter(r=>r.tipo==='simulado'),pecas=asc.filter(r=>r.tipo==='peca'),quest=asc.filter(r=>r.tipo==='questoes');
+ const mes=today().slice(0,7),meta=metaMes(mes),mt=metaTreino(mes),doMes=(l,m)=>l.filter(r=>r.data.startsWith(m));
+ const qDe=m=>doMes(quest,m).flatMap(qs),pDe=m=>doMes(pecas,m).map(r=>r.peca).filter(v=>typeof v==='number');
+ const allQ=qDe(mes),allP=pDe(mes);
+ const ms=avg(doMes(sims,mes).map(total)),mq=avg(allQ),mp=avg(allP),hrs=sum(recs.filter(r=>r.tipo==='aula').map(r=>r.min||0))/60;
+ const tile=(t,v,s)=>`<div class="tile"><span class="mut">${t}</span><strong>${v}</strong><span class="mut">${s}</span></div>`;
+ const weeks=[7,6,5,4,3,2,1,0].map(i=>add(weekStart(today()),-7*i));
+ const wpts=weeks.map(m=>{const h=done(recs.filter(r=>r.data>=m&&r.data<=add(m,6)),'aula')/60;return{x:br(m),v:h,tip:'Semana de '+br(m)+': '+num(h,2)+' h'}});
+ const goalH=cfg.horas*cfg.dias.length,maxH=Math.ceil(Math.max(goalH,...wpts.map(p=>p.v),1)*1.2);
+ const apts=weeks.map(m=>{const v=adher(m);return{x:br(m),v,tip:'Semana de '+br(m)+': '+v+'% das metas'}});
+ const pt=(r,v,max)=>({x:br(r.data),v,tip:br(r.data)+(r.tema?' · '+r.tema:'')+': '+num(v,2)+' de '+max});
+ const temas={};[...quest,...pecas,...sims].forEach(r=>{const k=(r.tema||'Sem tema').trim(),t=temas[k.toLowerCase()]||(temas[k.toLowerCase()]={n:k,got:0,max:0,c:0});t.c++;if(typeof r.peca==='number'){t.got+=r.peca;t.max+=5}qs(r).forEach(v=>{t.got+=v;t.max+=1.25})});
+ const rows=Object.values(temas).filter(t=>t.max).map(t=>({...t,p:100*t.got/t.max})).sort((a,b)=>a.p-b.p).map(t=>`<tr><td>${esc(t.n)}</td><td>${t.c}</td><td>${Math.round(t.p)}%</td><td class="${t.p>=mt*10-1e-9?'ok':'bad'}">${t.p>=mt*10-1e-9?'✓ No ritmo':'▲ Revisar'}</td></tr>`).join('');
+ let verdict=`Meta de ${mesNome(mes)}: <b>${meta},0</b>. `;
+ if(ms==null)verdict+='Nenhum simulado neste mês ainda.';else verdict+=`Média do mês (${doMes(sims,mes).length} simulado(s)): <b>${num(ms,2)}</b>. `+(ms>=meta?`<span class="ok">✓ Meta atingida.</span>`:`<span class="bad">▲ Faltam ${num(meta-ms,2)} para a meta.</span>`);
+ const cel=(v,m,alvo,u='')=>v==null?'<td class="mut">–</td>':`<td class="${v>=alvo-1e-9?'ok':'bad'}">${v>=alvo-1e-9?'✓':'▲'} ${num(v,u?0:1)}${u}</td>`;
+ const meses=[...new Set(['2026-12','2027-01','2027-02',mes,...[...quest,...pecas,...sims].map(r=>r.data.slice(0,7))])].sort();
+ const mrows=meses.map(m=>{const a=avg(doMes(sims,m).map(total)),b=avg(pDe(m)),c=avg(qDe(m));return `<tr><th>${mesNome(m).slice(0,3)}/${m.slice(2,4)}</th><td>${metaMes(m)},0</td>${cel(a,m,metaMes(m))}<td>${metaTreino(m)*10}%</td>${cel(b==null?null:b*20,m,metaTreino(m)*10,'%')}${cel(c==null?null:c*80,m,metaTreino(m)*10,'%')}</tr>`}).join('');
+ $('estatisticas').innerHTML=`<div class="tiles">${tile('Horas de aula',num(hrs),'no total')}${tile('Questões no mês',mq==null?'–':Math.round(mq/1.25*100)+'%','meta '+mt*10+'% · '+allQ.length+' feitas')}${tile('Peças no mês',mp==null?'–':num(mp,2),'meta '+num(mt/2)+' de 5 · '+allP.length+' feitas')}${tile('Sequência',streak(),'dias com meta cumprida')}</div>
+ <div class="panel"><h2>Médias por mês</h2><div class="mut">Simulados de 0 a 10. Peças e questões (P/Q) em %, só as feitas fora do simulado.</div><div class="tw"><table class="mt"><tr><th>Mês</th><th>Meta sim.</th><th>Simul.</th><th>Meta P/Q</th><th>Peças</th><th>Quest.</th></tr>${mrows}</table></div></div>
+ <div class="panel"><h2>Simulados</h2><div>${verdict}</div>${chart(sims.slice(-12).map(r=>pt(r,total(r),10)),10,{v:meta,t:'meta do mês '+meta+',0'},'line','Nenhum simulado ainda.')}</div>
+ <div class="panel"><h2>Nota das peças</h2><div class="mut">Treinos de terça, quinta e outros dias</div>${chart(pecas.slice(-12).map(r=>pt(r,r.peca,5)),5,{v:mt/2,t:'meta '+num(mt/2)},'line','Nenhuma peça ainda.')}</div>
+ <div class="panel"><h2>Questões por treino</h2><div class="mut">Aproveitamento em %</div>${chart(quest.slice(-12).map(r=>{const v=Math.round(100*avg(qs(r))/1.25);return{x:br(r.data),v,tip:br(r.data)+(r.tema?' · '+r.tema:'')+': '+v+'%'}}),100,{v:mt*10,t:'meta '+mt*10+'%'},'line','Nenhum treino de questões ainda.')}</div>
+ <div class="panel"><h2>Horas de aula por semana</h2><div class="mut">Últimas 8 semanas</div>${chart(wpts,maxH,{v:goalH,t:'meta '+num(goalH)+' h'},'bar','')}</div>
+ <div class="panel"><h2>Metas cumpridas por semana</h2><div class="mut">Em %, últimas 8 semanas</div>${chart(apts,100,null,'bar','')}</div>
+ <div class="panel"><h2>Desempenho por tema</h2><div class="mut">Do mais fraco ao mais forte</div>${rows?`<div class="tw"><table><tr><th>Tema</th><th>Registros</th><th>Aproveit.</th><th>Situação</th></tr>${rows}</table></div>`:'<div class="mut">Preencha o campo de tema ao registrar questões e peças.</div>'}</div>`}
+const desc=r=>r.tipo==='aula'?(r.min+' min'):r.tipo==='peca'?'nota '+num(r.peca,2)+' de 5':r.tipo==='questoes'?qs(r).length+' questão(ões) · '+num(sum(qs(r)),2)+' de '+num(qs(r).length*1.25,2):'nota '+num(total(r),2)+' de 10 (peça '+num(r.peca||0,2)+')';
+function renderHist(){const l=[...recs].sort((a,b)=>b.data.localeCompare(a.data)||b.criado-a.criado);
+ $('historico').innerHTML=`<div class="panel"><h2>Histórico</h2>${l.map(r=>`<div class="item"><div><b>${NOMES[r.tipo]}</b> · ${br(r.data)}/${r.data.slice(0,4)}<div>${desc(r)}</div><div class="mut">${esc([r.tema,r.obs].filter(Boolean).join(' · '))}</div></div><div class="chips"><button data-edit="${esc(r.id)}">Editar</button><button data-del="${esc(r.id)}">${armed===r.id?'Confirmar':'Excluir'}</button></div></div>`).join('')||'<div class="mut">Seus resultados aparecem aqui. Comece pela aba Registrar.</div>'}</div>`;
+ $('temas').innerHTML=[...new Set(recs.map(r=>r.tema).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join('')}
+function renderHead(){$('sub').textContent=cfg.area||'Escolha sua área em Ajustes';
+ if(!cfg.prova){$('count').textContent='Defina a data da prova em Ajustes';return}
+ const n=Math.round((pd(cfg.prova)-pd(today()))/864e5);$('count').textContent=n>1?'Faltam '+n+' dias para a prova':n===1?'A prova é amanhã':n===0?'A prova é hoje':'Data da prova já passou'}
+function render(){renderHead();renderHoje();renderStats();renderHist()}
+function fillCfg(){$('carea').value=cfg.area;$('cprova').value=cfg.prova;$('choras').value=cfg.horas;
+ $('cdias').innerHTML=[0,1,2,3,4,5,6].map(w=>`<button type="button" data-d="${w}" aria-pressed="${cfg.dias.includes(w)}">${DS[w]}</button>`).join('')}
+
+function setType(t){tipo=t;$('types').innerHTML=Object.entries(NOMES).map(([k,v])=>`<button type="button" data-t="${k}" aria-pressed="${k===t}">${v}</button>`).join('');
+ $('bmin').hidden=t!=='aula';$('bpeca').hidden=!(t==='peca'||t==='simulado');$('bq').hidden=!(t==='questoes'||t==='simulado');
+ $('fmin').disabled=$('bmin').hidden;$('fpeca').disabled=$('bpeca').hidden;[0,1,2,3].forEach(i=>$('q'+i).disabled=$('bq').hidden);$('fpeca').required=!$('bpeca').hidden}
+function reset(){editing=null;$('form').reset();$('fdate').value=today();$('ftitle').textContent='Novo resultado';$('cancel').hidden=true}
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':'mut'};
+function route(){const ids=['hoje','registrar','estatisticas','historico','ajustes'];let h=location.hash.slice(1);if(!ids.includes(h))h='hoje';
+ ids.forEach(i=>$(i).hidden=i!==h);document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+const go=h=>{location.hash=h;route()};
+
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.t)setType(d.t);
+ if(d.d!==undefined)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+ if(d.go){reset();setType(d.go);go('registrar')}
+ if(d.edit){const r=recs.find(x=>x.id===d.edit);if(!r)return;reset();editing=r;setType(r.tipo);$('fdate').value=r.data;$('ftema').value=r.tema||'';$('fobs').value=r.obs||'';$('fmin').value=r.min??'';$('fpeca').value=r.peca??'';[0,1,2,3].forEach(i=>$('q'+i).value=r.q?.[i]??'');$('ftitle').textContent='Editar resultado';$('cancel').hidden=false;go('registrar')}
+ if(d.del){if(armed!==d.del){armed=d.del;renderHist();return}armed=null;try{await store.del(d.del);say('Registro excluído.')}catch{say('Não foi possível excluir. Tente de novo.',true)}}
+ if(b.id==='cancel'){reset();go('historico')}});
+$('form').addEventListener('submit',async e=>{e.preventDefault();if(!ready)return;
+ const v=id=>$(id).value===''?null:Number($(id).value);
+ const r={tipo,data:$('fdate').value,tema:$('ftema').value.trim(),obs:$('fobs').value.trim(),criado:editing?editing.criado:Date.now()};
+ if(tipo==='aula'){r.min=v('fmin');if(!r.min)return say('Informe os minutos de aula.',true)}
+ if(tipo==='peca'||tipo==='simulado')r.peca=v('fpeca');
+ if(tipo==='questoes'||tipo==='simulado'){r.q=[0,1,2,3].map(i=>v('q'+i));if(tipo==='questoes'&&!qs(r).length)return say('Informe a nota de pelo menos uma questão.',true);if(tipo==='simulado')r.q=r.q.map(x=>x??0)}
+ const id=editing?editing.id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ $('save').disabled=true;try{await store.set(id,r);reset();say('Resultado salvo.');go('hoje')}catch{say('Não foi possível salvar. Seus dados continuam no formulário.',true)}$('save').disabled=false});
+$('cform').addEventListener('submit',async e=>{e.preventDefault();if(!ready)return;
+ const c={area:$('carea').value,prova:$('cprova').value,horas:Number($('choras').value),dias:[...$('cdias').querySelectorAll('[aria-pressed=true]')].map(b=>+b.dataset.d)};
+ try{await store.set('config',c);say('Ajustes salvos.');go('hoje')}catch{say('Não foi possível salvar os ajustes.',true)}});
+document.addEventListener('pointermove',e=>{const t=e.target.dataset?.tip,el=$('tip');el.hidden=!t;if(t){el.textContent=t;el.style.left=Math.max(4,Math.min(e.clientX+10,innerWidth-el.offsetWidth-6))+'px';el.style.top=(e.clientY-34)+'px'}});
+addEventListener('hashchange',route);
+
+function apply(docs){const c=docs.find(d=>d.id==='config');const before=JSON.stringify(cfg);if(c)cfg={...cfg,...c.body};
+ recs=docs.filter(d=>d.id!=='config'&&NOMES[d.body.tipo]&&/^\d{4}-\d\d-\d\d$/.test(d.body.data)).map(d=>({...d.body,id:d.id}));
+ if(before!==JSON.stringify(cfg))fillCfg();render()}
+function enable(){ready=true;$('save').disabled=$('csave').disabled=false}
+function local(){const K='rotina-oab';let m={};try{m=JSON.parse(localStorage.getItem(K))||{}}catch{}
+ const flush=()=>{apply(Object.entries(m).map(([id,body])=>({id,body})));localStorage.setItem(K,JSON.stringify(m))};
+ store={set:async(id,b)=>{m[id]=b;flush()},del:async id=>{delete m[id];flush()}};
+ apply(Object.entries(m).map(([id,body])=>({id,body})));enable();say('Os registros estão sendo salvos neste aparelho.')}
+async function start(){let db=null,uid=null;try{if(window.claude?.use){const u=await claude.use('user');db=await claude.use('db');uid=u&&await u.id()}}catch{}
+ if(!db||!uid)return local();
+ const col=db.collection('data/users/'+uid);
+ store={set:(id,b)=>col.doc(id).set(b),del:id=>col.doc(id).delete()};
+ const timer=setTimeout(()=>say('Ainda não foi possível acessar seus registros.',true),10000);
+ col.limit(1000).onSnapshot(s=>{apply(s.docs.map(d=>({id:d.id,body:d.data()})));if(!s.metadata.fromCache){clearTimeout(timer);if(!ready){enable();say('')}}},()=>{clearTimeout(timer);ready=false;$('save').disabled=$('csave').disabled=true;say('Sem acesso aos registros salvos no momento.',true)})}
+setType('aula');reset();fillCfg();render();route();start();
+})();
+</script>
+</body></html>
