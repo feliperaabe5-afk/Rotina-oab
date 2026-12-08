@@ -62,9 +62,11 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font:11px var(
 <section id="historico" hidden></section>
 <section id="ajustes" hidden><div class="panel"><h2>Ajustes</h2><form id="cform">
 <div class="row"><label>Área da 2ª fase<select id="carea"><option value="">Escolher</option><option>Direito Administrativo</option><option>Direito Civil</option><option>Direito Constitucional</option><option>Direito Empresarial</option><option>Direito Penal</option><option>Direito do Trabalho</option><option>Direito Tributário</option></select></label>
-<label>Data da prova<input type="date" id="cprova"></label><label>Meta de aula por dia (horas)<input type="number" id="choras" min="0.5" max="12" step="0.5" required></label><label>Meta de aula por semana (horas)<input type="number" id="chsem" min="1" max="84" step="0.5" required></label></div>
-<div><div class="mut">Dias com aula</div><div class="chips" id="cdias"></div></div>
-<div><h2 style="font-size:16px">Metas mensais</h2><div class="mut">Simulado em nota de 0 a 10. Peças e questões em %, só treinos avulsos. Meses depois do último usam a última linha.</div></div>
+<label>Data da prova<input type="date" id="cprova"></label></div>
+<div><div class="mut">Como definir a meta de aula</div><div class="chips" id="cmodo"></div></div>
+<div class="row"><label id="bdia">Meta de aula por dia (horas)<input type="number" id="choras" min="0.5" max="12" step="0.5" required></label><label id="bsem">Meta de aula por semana (horas)<input type="number" id="chsem" min="1" max="84" step="0.5" required></label></div>
+<div id="bdias"><div class="mut">Dias com aula</div><div class="chips" id="cdias"></div></div>
+<div><h2 style="font-size:16px">Metas mensais</h2><div class="mut">Simulado em nota de 0 a 10. Peças e questões em %, só treinos avulsos. Os meses vão de agora até a data da prova. Ao mudar a data, a tabela se ajusta.</div></div>
 <div class="tw"><table class="mt"><tr><th>Mês</th><th>Simulado</th><th>Peças e questões (%)</th></tr><tbody id="cmetas"></tbody></table></div>
 <div><button class="pri" id="csave" disabled>Salvar ajustes</button></div></form></div></section>
 </div>
@@ -83,7 +85,7 @@ const br=s=>s.slice(8)+'/'+s.slice(5,7);
 const num=(v,c=1)=>v.toLocaleString('pt-BR',{maximumFractionDigits:c});
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const sum=a=>a.reduce((x,y)=>x+y,0);
-let cfg={area:'',prova:'',horas:2,horasSemana:10,dias:[1,2,3,4,5],metas:[{m:'2026-12',sim:6,pq:70},{m:'2027-01',sim:7,pq:80},{m:'2027-02',sim:8,pq:90}]},recs=[],store=null,tipo='aula',editing=null,ready=false,armed=null;
+let cfg={area:'',prova:'',horas:2,horasSemana:10,modoHoras:'dia',dias:[1,2,3,4,5],metas:[{m:'2026-12',sim:6,pq:70},{m:'2027-01',sim:7,pq:80},{m:'2027-02',sim:8,pq:90}]},recs=[],store=null,tipo='aula',editing=null,ready=false,armed=null;
 const today=()=>iso(new Date());
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 // metas mensais editáveis em Ajustes; meses fora da tabela usam a primeira ou a última linha
@@ -97,8 +99,9 @@ const qs=r=>(r.q||[]).filter(v=>typeof v==='number');
 const total=r=>(r.peca||0)+sum(qs(r));
 const on=d=>recs.filter(r=>r.data===d);
 const done=(list,k)=>k==='aula'?sum(list.filter(r=>r.tipo==='aula').map(r=>r.min||0)):k==='questoes'?sum(list.filter(r=>r.tipo==='questoes').map(r=>qs(r).length)):list.filter(r=>r.tipo===k).length;
+const semH=()=>cfg.modoHoras==='semana'?cfg.horasSemana:cfg.horas*cfg.dias.length;
 function goals(d){const w=pd(d).getDay(),g=[];
- if(cfg.dias.includes(w))g.push(['aula',cfg.horas*60]);
+ if(cfg.modoHoras!=='semana'&&cfg.dias.includes(w))g.push(['aula',cfg.horas*60]);
  if(w===1||w===3)g.push(['questoes',4]);
  if(w===2||w===4)g.push(['peca',1]);
  if(w===6)g.push(['simulado',1]);return g}
@@ -106,7 +109,7 @@ const label=(k,t)=>k==='aula'?num(t/60)+' h de aula':k==='questoes'?'4 questões
 const amount=(k,v,t)=>k==='aula'?num(v/60,2)+' de '+num(t/60)+' h':v+' de '+t;
 function weekTotals(m){const days=[0,1,2,3,4,5,6].map(i=>add(m,i)),list=recs.filter(r=>r.data>=m&&r.data<=days[6]),t={};
  days.forEach(d=>goals(d).forEach(([k,v])=>t[k]=(t[k]||0)+v));
- if(t.aula)t.aula=cfg.horasSemana*60;
+ t.aula=semH()*60;
  return Object.entries(t).map(([k,v])=>({k,t:v,v:done(list,k)}))}
 const adher=m=>{const w=weekTotals(m);return w.length?Math.round(100*avg(w.map(x=>Math.min(1,x.v/x.t)))):0};
 const full=d=>{const g=goals(d),l=on(d);return g.length>0&&g.every(([k,t])=>done(l,k)>=t)};
@@ -115,7 +118,8 @@ function streak(){if(!recs.length)return 0;const first=recs.reduce((a,r)=>r.data
 
 const goalRow=(name,txt,p,extra='')=>`<div class="goal"><div><b>${name}</b><div class="mut">${txt}</div></div><div>${p>=1?'<span class="ok">✓ Feito</span>':extra}</div><div class="bar${p>=1?' done':''}"><i style="width:${Math.min(100,p*100)}%"></i></div></div>`;
 function renderHoje(){const d=today(),l=on(d),m=weekStart(d);
- const g=goals(d).map(([k,t])=>{const v=done(l,k);return goalRow(label(k,t),amount(k,v,t),v/t,`<button data-go="${k}">Registrar</button>`)}).join('');
+ const wa=cfg.modoHoras==='semana'?(()=>{const t=cfg.horasSemana*60,v=done(recs.filter(r=>r.data>=m&&r.data<=add(m,6)),'aula');return goalRow('Aula da semana',amount('aula',v,t)+' · no seu ritmo',v/t,'<button data-go="aula">Registrar</button>')})():'';
+ const g=wa+goals(d).map(([k,t])=>{const v=done(l,k);return goalRow(label(k,t),amount(k,v,t),v/t,`<button data-go="${k}">Registrar</button>`)}).join('');
  const wk=[0,1,2,3,4,5,6].map(i=>{const x=add(m,i),gs=goals(x),n=gs.filter(([k,t])=>done(on(x),k)>=t).length;
   return `<div class="day${x===d?' now':''}${full(x)?' full':''}" title="${esc(gs.map(a=>label(...a)).join(', ')||'Descanso')}">${DS[pd(x).getDay()]}<b>${pd(x).getDate()}</b>${gs.length?n+'/'+gs.length:'livre'}</div>`}).join('');
  const wt=weekTotals(m).map(({k,t,v})=>goalRow({aula:'Horas de aula',questoes:'Questões',peca:'Peças',simulado:'Simulado'}[k],amount(k,v,t),v/t)).join('');
@@ -142,7 +146,7 @@ function renderStats(){const asc=[...recs].sort((a,b)=>a.data.localeCompare(b.da
  const tile=(t,v,s)=>`<div class="tile"><span class="mut">${t}</span><strong>${v}</strong><span class="mut">${s}</span></div>`;
  const weeks=[7,6,5,4,3,2,1,0].map(i=>add(weekStart(today()),-7*i));
  const wpts=weeks.map(m=>{const h=done(recs.filter(r=>r.data>=m&&r.data<=add(m,6)),'aula')/60;return{x:br(m),v:h,tip:'Semana de '+br(m)+': '+num(h,2)+' h'}});
- const goalH=cfg.horasSemana,maxH=Math.ceil(Math.max(goalH,...wpts.map(p=>p.v),1)*1.2);
+ const goalH=semH(),maxH=Math.ceil(Math.max(goalH,...wpts.map(p=>p.v),1)*1.2);
  const apts=weeks.map(m=>{const v=adher(m);return{x:br(m),v,tip:'Semana de '+br(m)+': '+v+'% das metas'}});
  const pt=(r,v,max)=>({x:br(r.data),v,tip:br(r.data)+(r.tema?' · '+r.tema:'')+': '+num(v,2)+' de '+max});
  const temas={};[...quest,...pecas,...sims].forEach(r=>{const k=(r.tema||'Sem tema').trim(),t=temas[k.toLowerCase()]||(temas[k.toLowerCase()]={n:k,got:0,max:0,c:0});t.c++;if(typeof r.peca==='number'){t.got+=r.peca;t.max+=5}qs(r).forEach(v=>{t.got+=v;t.max+=1.25})});
@@ -150,7 +154,7 @@ function renderStats(){const asc=[...recs].sort((a,b)=>a.data.localeCompare(b.da
  let verdict=`Meta de ${mesNome(mes)}: <b>${num(meta,1)}</b>. `;
  if(ms==null)verdict+='Nenhum simulado neste mês ainda.';else verdict+=`Média do mês (${doMes(sims,mes).length} simulado(s)): <b>${num(ms,2)}</b>. `+(ms>=meta?`<span class="ok">✓ Meta atingida.</span>`:`<span class="bad">▲ Faltam ${num(meta-ms,2)} para a meta.</span>`);
  const cel=(v,m,alvo,u='')=>v==null?'<td class="mut">–</td>':`<td class="${v>=alvo-1e-9?'ok':'bad'}">${v>=alvo-1e-9?'✓':'▲'} ${num(v,u?0:1)}${u}</td>`;
- const meses=[...new Set(['2026-12','2027-01','2027-02',mes,...[...quest,...pecas,...sims].map(r=>r.data.slice(0,7))])].sort();
+ const meses=[...new Set([...cfg.metas.map(x=>x.m),mes,...[...quest,...pecas,...sims].map(r=>r.data.slice(0,7))])].sort();
  const mrows=meses.map(m=>{const a=avg(doMes(sims,m).map(total)),b=avg(pDe(m)),c=avg(qDe(m));return `<tr><th>${mesNome(m).slice(0,3)}/${m.slice(2,4)}</th><td>${num(metaMes(m),1)}</td>${cel(a,m,metaMes(m))}<td>${metaTreino(m)*10}%</td>${cel(b==null?null:b*20,m,metaTreino(m)*10,'%')}${cel(c==null?null:c*80,m,metaTreino(m)*10,'%')}</tr>`}).join('');
  $('estatisticas').innerHTML=`<div class="tiles">${tile('Horas de aula',num(hrs),'no total')}${tile('Questões no mês',mq==null?'–':Math.round(mq/1.25*100)+'%','meta '+mt*10+'% · '+allQ.length+' feitas')}${tile('Peças no mês',mp==null?'–':num(mp,2),'meta '+num(mt/2)+' de 5 · '+allP.length+' feitas')}${tile('Sequência',streak(),'dias com meta cumprida')}</div>
  <div class="panel"><h2>Médias por mês</h2><div class="mut">Simulados de 0 a 10. Peças e questões (P/Q) em %, só as feitas fora do simulado.</div><div class="tw"><table class="mt"><tr><th>Mês</th><th>Meta sim.</th><th>Simul.</th><th>Meta P/Q</th><th>Peças</th><th>Quest.</th></tr>${mrows}</table></div></div>
@@ -168,8 +172,16 @@ function renderHead(){$('sub').textContent=cfg.area||'Escolha sua área em Ajust
  if(!cfg.prova){$('count').textContent='Defina a data da prova em Ajustes';return}
  const n=Math.round((pd(cfg.prova)-pd(today()))/864e5);$('count').textContent=n>1?'Faltam '+n+' dias para a prova':n===1?'A prova é amanhã':n===0?'A prova é hoje':'Data da prova já passou'}
 function render(){renderHead();renderHoje();renderStats();renderHist()}
+let modoDraft='dia';
+const setModo=m=>{modoDraft=m;$('cmodo').innerHTML=[['dia','Horas por dia'],['semana','Horas por semana']].map(([k,v])=>`<button type="button" data-modo="${k}" aria-pressed="${k===m}">${v}</button>`).join('');
+ $('bdia').hidden=$('bdias').hidden=m!=='dia';$('bsem').hidden=m!=='semana';$('choras').disabled=m!=='dia';$('chsem').disabled=m!=='semana'};
+const metaRows=l=>{$('cmetas').innerHTML=l.map(x=>`<tr data-m="${x.m}"><th>${mesNome(x.m)}</th><td><input type="number" class="ms" min="0" max="10" step="0.5" value="${x.sim}" required></td><td><input type="number" class="mp" min="0" max="100" step="1" value="${x.pq}" required></td></tr>`).join('')};
+const readMetas=()=>[...$('cmetas').querySelectorAll('tr')].map(r=>({m:r.dataset.m,sim:Number(r.querySelector('.ms').value),pq:Number(r.querySelector('.mp').value)}));
+function ajustaMetas(){const old=readMetas(),pv=$('cprova').value,a=today().slice(0,7),z=pv.slice(0,7);if(!old.length||!/^\d{4}-\d\d/.test(pv)||z<a)return;
+ const out=[];let prev=old[0];for(let y=+a.slice(0,4),mo=+a.slice(5);out.length<30;){const k=y+'-'+String(mo).padStart(2,'0');if(k>z)break;prev=old.find(x=>x.m===k)||{m:k,sim:prev.sim,pq:prev.pq};out.push({...prev,m:k});if(++mo>12){mo=1;y++}}
+ metaRows(out)}
 function fillCfg(){$('carea').value=cfg.area;$('cprova').value=cfg.prova;$('choras').value=cfg.horas;$('chsem').value=cfg.horasSemana;
- $('cmetas').innerHTML=cfg.metas.map((x,i)=>`<tr><th>${mesNome(x.m)}</th><td><input type="number" id="ms${i}" min="0" max="10" step="0.5" value="${x.sim}" required></td><td><input type="number" id="mp${i}" min="0" max="100" step="1" value="${x.pq}" required></td></tr>`).join('');
+ metaRows(cfg.metas);setModo(cfg.modoHoras||'dia');
  $('cdias').innerHTML=[0,1,2,3,4,5,6].map(w=>`<button type="button" data-d="${w}" aria-pressed="${cfg.dias.includes(w)}">${DS[w]}</button>`).join('')}
 
 function setType(t){tipo=t;$('types').innerHTML=Object.entries(NOMES).map(([k,v])=>`<button type="button" data-t="${k}" aria-pressed="${k===t}">${v}</button>`).join('');
@@ -183,6 +195,7 @@ const go=h=>{location.hash=h;route()};
 
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.t)setType(d.t);
+ if(d.modo)setModo(d.modo);
  if(d.d!==undefined)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
  if(d.go){reset();setType(d.go);go('registrar')}
  if(d.edit){const r=recs.find(x=>x.id===d.edit);if(!r)return;reset();editing=r;setType(r.tipo);$('fdate').value=r.data;$('ftema').value=r.tema||'';$('fobs').value=r.obs||'';$('fmin').value=r.min??'';$('fpeca').value=r.peca??'';[0,1,2,3].forEach(i=>$('q'+i).value=r.q?.[i]??'');$('ftitle').textContent='Editar resultado';$('cancel').hidden=false;go('registrar')}
@@ -197,10 +210,11 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();if(!ready)retur
  const id=editing?editing.id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  $('save').disabled=true;try{await store.set(id,r);reset();say('Resultado salvo.');go('hoje')}catch{say('Não foi possível salvar. Seus dados continuam no formulário.',true)}$('save').disabled=false});
 $('cform').addEventListener('submit',async e=>{e.preventDefault();if(!ready)return;
- const c={area:$('carea').value,prova:$('cprova').value,horas:Number($('choras').value),horasSemana:Number($('chsem').value),metas:cfg.metas.map((x,i)=>({m:x.m,sim:Number($('ms'+i).value),pq:Number($('mp'+i).value)})),dias:[...$('cdias').querySelectorAll('[aria-pressed=true]')].map(b=>+b.dataset.d)};
+ const c={area:$('carea').value,prova:$('cprova').value,horas:Number($('choras').value),horasSemana:Number($('chsem').value),modoHoras:modoDraft,metas:readMetas(),dias:[...$('cdias').querySelectorAll('[aria-pressed=true]')].map(b=>+b.dataset.d)};
  try{await store.set('config',c);say('Ajustes salvos.');go('hoje')}catch{say('Não foi possível salvar os ajustes.',true)}});
 document.addEventListener('pointermove',e=>{const t=e.target.dataset?.tip,el=$('tip');el.hidden=!t;if(t){el.textContent=t;el.style.left=Math.max(4,Math.min(e.clientX+10,innerWidth-el.offsetWidth-6))+'px';el.style.top=(e.clientY-34)+'px'}});
 addEventListener('hashchange',route);
+$('cprova').addEventListener('change',ajustaMetas);
 
 function apply(docs){const c=docs.find(d=>d.id==='config');const before=JSON.stringify(cfg);if(c)cfg={...cfg,...c.body};
  recs=docs.filter(d=>d.id!=='config'&&NOMES[d.body.tipo]&&/^\d{4}-\d\d-\d\d$/.test(d.body.data)).map(d=>({...d.body,id:d.id}));
