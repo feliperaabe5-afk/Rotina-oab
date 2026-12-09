@@ -2,5 +2,5 @@ plugins { id 'com.android.application' }
 android {
     namespace 'br.estudo.rotinaoab'
     compileSdk 34
-    defaultConfig { applicationId 'br.estudo.rotinaoab'; minSdk 24; targetSdk 34; versionCode 5; versionName '1.4' }
+    defaultConfig { applicationId 'br.estudo.rotinaoab'; minSdk 24; targetSdk 34; versionCode 6; versionName '1.5' }
 }
