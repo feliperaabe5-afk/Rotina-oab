@@ -120,12 +120,14 @@ const goalRow=(name,txt,p,extra='')=>`<div class="goal"><div><b>${name}</b><div 
 function renderHoje(){const d=today(),l=on(d),m=weekStart(d);
  const wa=cfg.modoHoras==='semana'?(()=>{const t=cfg.horasSemana*60,v=done(recs.filter(r=>r.data>=m&&r.data<=add(m,6)),'aula');return goalRow('Aula da semana',amount('aula',v,t)+' · no seu ritmo',v/t,'<button data-go="aula">Registrar</button>')})():'';
  const g=wa+goals(d).map(([k,t])=>{const v=done(l,k);return goalRow(label(k,t),amount(k,v,t),v/t,`<button data-go="${k}">Registrar</button>`)}).join('');
- const wk=[0,1,2,3,4,5,6].map(i=>{const x=add(m,i),gs=goals(x),n=gs.filter(([k,t])=>done(on(x),k)>=t).length;
+ const ws=add(m,7*semOff),first=recs.length?weekStart(recs.reduce((a,r)=>r.data<a?r.data:a,d)):m,minOff=Math.min(-4,Math.round((pd(first)-pd(m))/6048e5));
+ const wk=[0,1,2,3,4,5,6].map(i=>{const x=add(ws,i),gs=goals(x),n=gs.filter(([k,t])=>done(on(x),k)>=t).length;
   return `<div class="day${x===d?' now':''}${full(x)?' full':''}" title="${esc(gs.map(a=>label(...a)).join(', ')||'Descanso')}">${DS[pd(x).getDay()]}<b>${pd(x).getDate()}</b>${gs.length?n+'/'+gs.length:'livre'}</div>`}).join('');
- const wt=weekTotals(m).map(({k,t,v})=>goalRow({aula:'Horas de aula',questoes:'Questões',peca:'Peças',simulado:'Simulado'}[k],amount(k,v,t),v/t)).join('');
+ const wt=weekTotals(ws).map(({k,t,v})=>goalRow({aula:'Horas de aula',questoes:'Questões',peca:'Peças',simulado:'Simulado'}[k],amount(k,v,t),v/t)).join('');
+ const det=[0,1,2,3,4,5,6].map(i=>{const x=add(ws,i),gs=goals(x);return `<div class="item"><div><b>${DS[i]} ${br(x)}</b><div class="mut">${gs.length?gs.map(([k,t])=>{const v=done(on(x),k);return (v>=t?'✓ ':'')+label(k,t)+' ('+amount(k,v,t)+')'}).join(' · '):'Descanso'}</div></div></div>`}).join('');
  const plan=[0,1,2,3,4,5,6].map(w=>{const x=add(m,w);return `<tr><th>${DS[w]}</th><td>${esc(goals(x).map(a=>label(...a)).join(' + ')||'Descanso')}</td></tr>`}).join('');
  $('hoje').innerHTML=`<div class="panel"><h2>Metas de hoje · ${DS[pd(d).getDay()]}, ${br(d)}</h2>${g||'<div>Dia de descanso. Se estudar, registre mesmo assim: conta na semana.</div>'}</div>
- <div class="panel"><h2>Esta semana · ${adher(m)}%</h2><div class="week">${wk}</div>${wt}</div>
+ <div class="panel"><div class="top"><h2>${semOff===0?'Esta semana':'Semana de '+br(ws)+' a '+br(add(ws,6))} · ${adher(ws)}%</h2><div class="chips"><button data-sem="-1" aria-label="Semana anterior"${semOff<=minOff?' disabled':''}>‹</button>${semOff?'<button data-sem="0">Hoje</button>':''}<button data-sem="1" aria-label="Próxima semana"${semOff>=0?' disabled':''}>›</button></div></div><div class="week">${wk}</div>${wt}${semOff?det:''}</div>
  <div class="panel"><h2>Seu cronograma</h2><div class="tw"><table>${plan}</table></div></div>`}
 
 function chart(pts,max,ref,kind,empty){if(!pts.length)return `<div class="mut">${empty}</div>`;
@@ -172,7 +174,7 @@ function renderHead(){$('sub').textContent=cfg.area||'Escolha sua área em Ajust
  if(!cfg.prova){$('count').textContent='Defina a data da prova em Ajustes';return}
  const n=Math.round((pd(cfg.prova)-pd(today()))/864e5);$('count').textContent=n>1?'Faltam '+n+' dias para a prova':n===1?'A prova é amanhã':n===0?'A prova é hoje':'Data da prova já passou'}
 function render(){renderHead();renderHoje();renderStats();renderHist()}
-let modoDraft='dia';
+let modoDraft='dia',semOff=0;
 const setModo=m=>{modoDraft=m;$('cmodo').innerHTML=[['dia','Horas por dia'],['semana','Horas por semana']].map(([k,v])=>`<button type="button" data-modo="${k}" aria-pressed="${k===m}">${v}</button>`).join('');
  $('bdia').hidden=$('bdias').hidden=m!=='dia';$('bsem').hidden=m!=='semana';$('choras').disabled=m!=='dia';$('chsem').disabled=m!=='semana'};
 const metaRows=l=>{$('cmetas').innerHTML=l.map(x=>`<tr data-m="${x.m}"><th>${mesNome(x.m)}</th><td><input type="number" class="ms" min="0" max="10" step="0.5" value="${x.sim}" required></td><td><input type="number" class="mp" min="0" max="100" step="1" value="${x.pq}" required></td></tr>`).join('')};
@@ -195,6 +197,7 @@ const go=h=>{location.hash=h;route()};
 
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.t)setType(d.t);
+ if(d.sem!==undefined){semOff=d.sem==='0'?0:Math.min(0,semOff+Number(d.sem));renderHoje();return}
  if(d.modo)setModo(d.modo);
  if(d.d!==undefined)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
  if(d.go){reset();setType(d.go);go('registrar')}
