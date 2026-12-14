@@ -232,7 +232,8 @@ function bkInfo(){let u='';try{const v=localStorage.getItem(BK);if(v)u=' Último
  $('bkinfo').textContent=recs.length+' registro(s) e suas metas prontos para backup.'+(u||' Nenhum backup feito neste aparelho ainda.')}
 const mark=()=>{try{localStorage.setItem(BK,String(Date.now()))}catch{}bkInfo()};
 const bkJson=()=>JSON.stringify({app:'rotina-oab',versao:1,exportadoEm:new Date().toISOString(),config:cfg,registros:recs},null,1);
-$('bkdl').addEventListener('click',async()=>{if(!dl)return;try{await dl.save({filename:'rotina-oab-backup-'+today()+'.json',data:bkJson()});mark();say('Backup salvo.')}catch(e){if(e?.code!=='declined')say('Não foi possível baixar o arquivo. Use Copiar backup.',true)}});
+$('bkdl').addEventListener('click',async()=>{if(window.AndroidBackup){try{AndroidBackup.compartilhar('rotina-oab-backup-'+today()+'.json',bkJson());mark();say('Escolha onde guardar o backup: Arquivos, Drive, Notas ou WhatsApp.')}catch{say('Não foi possível abrir o compartilhamento. Use Copiar backup.',true)}return}
+ if(!dl)return;try{await dl.save({filename:'rotina-oab-backup-'+today()+'.json',data:bkJson()});mark();say('Backup salvo.')}catch(e){if(e?.code!=='declined')say('Não foi possível baixar o arquivo. Use Copiar backup.',true)}});
 $('bkcp').addEventListener('click',async()=>{const t=bkJson(),ta=$('bktxt');ta.value=t;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{ta.focus();ta.select();try{ok=document.execCommand('copy')}catch{}}
  if(ok){mark();say('Backup copiado. Cole em um lugar seguro.')}else{ta.select();say('Não consegui copiar sozinho. O texto está selecionado na caixa abaixo: copie e guarde.',true)}});
 $('bkfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>5e6)return say('Arquivo grande demais para ser um backup.',true);const r=new FileReader();r.onload=()=>{$('bktxt').value=String(r.result);say('Arquivo lido. Toque em Restaurar.')};r.onerror=()=>say('Não foi possível ler o arquivo.',true);r.readAsText(f)});
@@ -272,7 +273,7 @@ async function start(){let db=null,uid=null;try{if(window.claude?.use){const u=a
  store={set:(id,b)=>col.doc(id).set(b),del:id=>col.doc(id).delete()};
  const timer=setTimeout(()=>say('Ainda não foi possível acessar seus registros.',true),10000);
  col.limit(1000).onSnapshot(s=>{apply(s.docs.map(d=>({id:d.id,body:d.data()})));if(!s.metadata.fromCache){clearTimeout(timer);if(!ready){enable();say('')}}},()=>{clearTimeout(timer);ready=false;$('save').disabled=$('csave').disabled=true;say('Sem acesso aos registros salvos no momento.',true)})}
-setType('aula');reset();fillCfg();render();route();start().then(async()=>{try{dl=await claude.use('downloads')}catch{}$('bkdl').hidden=!dl});
+setType('aula');reset();fillCfg();render();route();start().then(async()=>{try{dl=await claude.use('downloads')}catch{}$('bkdl').hidden=!(dl||window.AndroidBackup);if(window.AndroidBackup)$('bkdl').textContent='Salvar backup no celular'});
 })();
 </script>
 </body></html>
