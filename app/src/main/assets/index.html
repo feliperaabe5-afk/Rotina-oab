@@ -43,7 +43,7 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font:11px var(
 </style>
 <div class="wrap">
 <header class="top"><div><h1>Rotina 2ª Fase OAB</h1><div class="mut" id="sub"></div></div><div class="mut" id="count"></div></header>
-<nav id="nav"><a href="#hoje">Hoje</a><a href="#registrar">Registrar</a><a href="#estatisticas">Estatísticas</a><a href="#historico">Histórico</a><a href="#ajustes">Ajustes</a></nav>
+<nav id="nav"><a href="#hoje">Hoje</a><a href="#registrar">Registrar</a><a href="#estatisticas">Estatísticas</a><a href="#historico">Histórico</a><a href="#backup">Backup</a><a href="#ajustes">Ajustes</a></nav>
 <div id="msg" role="status" class="mut">Carregando seus registros…</div>
 <section id="hoje"></section>
 <section id="registrar" hidden><div class="panel"><h2 id="ftitle">Novo resultado</h2>
@@ -60,6 +60,15 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font:11px var(
 </form></div></section>
 <section id="estatisticas" hidden></section>
 <section id="historico" hidden></section>
+<section id="backup" hidden><div class="panel"><h2>Backup dos seus dados</h2>
+<div id="bkinfo" class="mut"></div>
+<div class="chips"><button class="pri" id="bkdl" hidden>Baixar backup</button><button id="bkcp">Copiar backup</button></div>
+<div class="mut">O backup guarda seus resultados e suas metas em um arquivo de texto. Guarde em um lugar seguro, como Notas, e-mail ou mensagem para você.</div></div>
+<div class="panel"><h2>Restaurar um backup</h2>
+<div class="mut">Cole o texto do backup abaixo ou escolha o arquivo. Os registros do backup entram junto com os que já existem aqui; registros iguais são substituídos.</div>
+<label>Texto do backup<textarea id="bktxt" rows="6" spellcheck="false"></textarea></label>
+<label>Arquivo de backup<input type="file" id="bkfile" accept=".json,application/json,text/plain"></label>
+<div class="chips"><button id="bkrs">Restaurar</button></div></div></section>
 <section id="ajustes" hidden><div class="panel"><h2>Ajustes</h2><form id="cform">
 <div class="row"><label>Área da 2ª fase<select id="carea"><option value="">Escolher</option><option>Direito Administrativo</option><option>Direito Civil</option><option>Direito Constitucional</option><option>Direito Empresarial</option><option>Direito Penal</option><option>Direito do Trabalho</option><option>Direito Tributário</option></select></label>
 <label>Data da prova<input type="date" id="cprova"></label></div>
@@ -191,7 +200,7 @@ function setType(t){tipo=t;$('types').innerHTML=Object.entries(NOMES).map(([k,v]
  $('fmin').disabled=$('bmin').hidden;$('fpeca').disabled=$('bpeca').hidden;[0,1,2,3].forEach(i=>$('q'+i).disabled=$('bq').hidden);$('fpeca').required=!$('bpeca').hidden}
 function reset(){editing=null;$('form').reset();$('fdate').value=today();$('ftitle').textContent='Novo resultado';$('cancel').hidden=true}
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':'mut'};
-function route(){const ids=['hoje','registrar','estatisticas','historico','ajustes'];let h=location.hash.slice(1);if(!ids.includes(h))h='hoje';
+function route(){const ids=['hoje','registrar','estatisticas','historico','backup','ajustes'];let h=location.hash.slice(1);if(!ids.includes(h))h='hoje';
  ids.forEach(i=>$(i).hidden=i!==h);document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
 const go=h=>{location.hash=h;route()};
 
@@ -217,9 +226,39 @@ $('cform').addEventListener('submit',async e=>{e.preventDefault();if(!ready)retu
  try{await store.set('config',c);say('Ajustes salvos.');go('hoje')}catch{say('Não foi possível salvar os ajustes.',true)}});
 document.addEventListener('pointermove',e=>{const t=e.target.dataset?.tip,el=$('tip');el.hidden=!t;if(t){el.textContent=t;el.style.left=Math.max(4,Math.min(e.clientX+10,innerWidth-el.offsetWidth-6))+'px';el.style.top=(e.clientY-34)+'px'}});
 addEventListener('hashchange',route);
+let dl=null,rsArm=false;
+const BK='rotina-oab-ultimo-backup';
+function bkInfo(){let u='';try{const v=localStorage.getItem(BK);if(v)u=' Último backup feito aqui: '+new Date(+v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'.'}catch{}
+ $('bkinfo').textContent=recs.length+' registro(s) e suas metas prontos para backup.'+(u||' Nenhum backup feito neste aparelho ainda.')}
+const mark=()=>{try{localStorage.setItem(BK,String(Date.now()))}catch{}bkInfo()};
+const bkJson=()=>JSON.stringify({app:'rotina-oab',versao:1,exportadoEm:new Date().toISOString(),config:cfg,registros:recs},null,1);
+$('bkdl').addEventListener('click',async()=>{if(!dl)return;try{await dl.save({filename:'rotina-oab-backup-'+today()+'.json',data:bkJson()});mark();say('Backup salvo.')}catch(e){if(e?.code!=='declined')say('Não foi possível baixar o arquivo. Use Copiar backup.',true)}});
+$('bkcp').addEventListener('click',async()=>{const t=bkJson(),ta=$('bktxt');ta.value=t;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{ta.focus();ta.select();try{ok=document.execCommand('copy')}catch{}}
+ if(ok){mark();say('Backup copiado. Cole em um lugar seguro.')}else{ta.select();say('Não consegui copiar sozinho. O texto está selecionado na caixa abaixo: copie e guarde.',true)}});
+$('bkfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>5e6)return say('Arquivo grande demais para ser um backup.',true);const r=new FileReader();r.onload=()=>{$('bktxt').value=String(r.result);say('Arquivo lido. Toque em Restaurar.')};r.onerror=()=>say('Não foi possível ler o arquivo.',true);r.readAsText(f)});
+const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+const nm=(v,a,b)=>typeof v==='number'&&isFinite(v)&&v>=a&&v<=b?v:null;
+function limpaReg(r){if(!r||!NOMES[r.tipo]||!/^\d{4}-\d\d-\d\d$/.test(r.data))return null;const o={tipo:r.tipo,data:r.data,tema:str(r.tema,80),obs:str(r.obs,1000),criado:nm(r.criado,0,9e15)??Date.now()};
+ if(r.tipo==='aula'){o.min=nm(r.min,1,900);if(!o.min)return null}
+ if(r.tipo==='peca'||r.tipo==='simulado')o.peca=nm(r.peca,0,5)??(r.tipo==='peca'?null:0);
+ if(r.tipo==='peca'&&o.peca==null)return null;
+ if(r.tipo==='questoes'||r.tipo==='simulado'){o.q=(Array.isArray(r.q)?r.q:[]).slice(0,4).map(v=>nm(v,0,1.25));while(o.q.length<4)o.q.push(null);if(r.tipo==='questoes'&&!o.q.some(v=>v!=null))return null;if(r.tipo==='simulado')o.q=o.q.map(v=>v??0)}
+ return o}
+function limpaCfg(c){if(!c||typeof c!=='object')return null;const metas=(Array.isArray(c.metas)?c.metas:[]).filter(x=>x&&/^\d{4}-\d\d$/.test(x.m)&&nm(x.sim,0,10)!=null&&nm(x.pq,0,100)!=null).slice(0,36).map(x=>({m:x.m,sim:x.sim,pq:x.pq})).sort((a,b)=>a.m.localeCompare(b.m));
+ return{area:str(c.area,60),prova:/^\d{4}-\d\d-\d\d$/.test(c.prova)?c.prova:'',horas:nm(c.horas,.5,12)??cfg.horas,horasSemana:nm(c.horasSemana,1,84)??cfg.horasSemana,modoHoras:c.modoHoras==='semana'?'semana':'dia',dias:(Array.isArray(c.dias)?c.dias:cfg.dias).filter(d=>Number.isInteger(d)&&d>=0&&d<=6),metas:metas.length?metas:cfg.metas}}
+$('bkrs').addEventListener('click',async()=>{if(!ready)return;let o;try{o=JSON.parse($('bktxt').value)}catch{return say('O texto não é um backup válido.',true)}
+ if(!o||o.app!=='rotina-oab'||!Array.isArray(o.registros))return say('Este texto não é um backup do Rotina OAB.',true);
+ const regs=o.registros.slice(0,5000).map(r=>[r,limpaReg(r)]).filter(x=>x[1]);
+ if(!rsArm){rsArm=true;$('bkrs').textContent='Confirmar restauração';return say('O backup tem '+regs.length+' registro(s). Toque em Confirmar restauração para juntar aos dados atuais.')}
+ rsArm=false;$('bkrs').textContent='Restaurar';$('bkrs').disabled=true;let n=0;
+ try{for(const [r,b] of regs){const id=/^[A-Za-z0-9_-]{1,60}$/.test(r.id||'')&&r.id!=='config'?r.id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await store.set(id,b);n++;if(n%25===0)say('Restaurando… '+n+' de '+regs.length)}
+  const c=limpaCfg(o.config);if(c)await store.set('config',c);
+  $('bktxt').value='';say('Backup restaurado: '+n+' registro(s).')}catch{say('A restauração parou após '+n+' registro(s). Tente de novo: os já restaurados serão substituídos, sem duplicar.',true)}
+ $('bkrs').disabled=false;bkInfo()});
+$('bktxt').addEventListener('input',()=>{if(rsArm){rsArm=false;$('bkrs').textContent='Restaurar'}});
 $('cprova').addEventListener('change',ajustaMetas);
 
-function apply(docs){const c=docs.find(d=>d.id==='config');const before=JSON.stringify(cfg);if(c)cfg={...cfg,...c.body};
+function apply(docs){setTimeout(bkInfo);const c=docs.find(d=>d.id==='config');const before=JSON.stringify(cfg);if(c)cfg={...cfg,...c.body};
  recs=docs.filter(d=>d.id!=='config'&&NOMES[d.body.tipo]&&/^\d{4}-\d\d-\d\d$/.test(d.body.data)).map(d=>({...d.body,id:d.id}));
  if(before!==JSON.stringify(cfg))fillCfg();render()}
 function enable(){ready=true;$('save').disabled=$('csave').disabled=false}
@@ -233,7 +272,7 @@ async function start(){let db=null,uid=null;try{if(window.claude?.use){const u=a
  store={set:(id,b)=>col.doc(id).set(b),del:id=>col.doc(id).delete()};
  const timer=setTimeout(()=>say('Ainda não foi possível acessar seus registros.',true),10000);
  col.limit(1000).onSnapshot(s=>{apply(s.docs.map(d=>({id:d.id,body:d.data()})));if(!s.metadata.fromCache){clearTimeout(timer);if(!ready){enable();say('')}}},()=>{clearTimeout(timer);ready=false;$('save').disabled=$('csave').disabled=true;say('Sem acesso aos registros salvos no momento.',true)})}
-setType('aula');reset();fillCfg();render();route();start();
+setType('aula');reset();fillCfg();render();route();start().then(async()=>{try{dl=await claude.use('downloads')}catch{}$('bkdl').hidden=!dl});
 })();
 </script>
 </body></html>
