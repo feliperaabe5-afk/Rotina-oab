@@ -134,9 +134,11 @@ function renderHoje(){const d=today(),l=on(d),m=weekStart(d);
   return `<div class="day${x===d?' now':''}${full(x)?' full':''}" title="${esc(gs.map(a=>label(...a)).join(', ')||'Descanso')}">${DS[pd(x).getDay()]}<b>${pd(x).getDate()}</b>${gs.length?n+'/'+gs.length:'livre'}</div>`}).join('');
  const wt=weekTotals(ws).map(({k,t,v})=>goalRow({aula:'Horas de aula',questoes:'Questões',peca:'Peças',simulado:'Simulado'}[k],amount(k,v,t),v/t)).join('');
  const det=[0,1,2,3,4,5,6].map(i=>{const x=add(ws,i),gs=goals(x);return `<div class="item"><div><b>${DS[i]} ${br(x)}</b><div class="mut">${gs.length?gs.map(([k,t])=>{const v=done(on(x),k);return (v>=t?'✓ ':'')+label(k,t)+' ('+amount(k,v,t)+')'}).join(' · '):'Descanso'}</div></div></div>`}).join('');
+ const pw=add(m,-7),wprev=semOff===0?weekTotals(pw).map(({k,t,v})=>goalRow({aula:'Horas de aula',questoes:'Questões',peca:'Peças',simulado:'Simulado'}[k],amount(k,v,t),v/t)).join(''):'';
  const plan=[0,1,2,3,4,5,6].map(w=>{const x=add(m,w);return `<tr><th>${DS[w]}</th><td>${esc(goals(x).map(a=>label(...a)).join(' + ')||'Descanso')}</td></tr>`}).join('');
  $('hoje').innerHTML=`<div class="panel"><h2>Metas de hoje · ${DS[pd(d).getDay()]}, ${br(d)}</h2>${g||'<div>Dia de descanso. Se estudar, registre mesmo assim: conta na semana.</div>'}</div>
  <div class="panel"><div class="top"><h2>${semOff===0?'Esta semana':'Semana de '+br(ws)+' a '+br(add(ws,6))} · ${adher(ws)}%</h2><div class="chips"><button data-sem="-1" aria-label="Semana anterior"${semOff<=minOff?' disabled':''}>‹</button>${semOff?'<button data-sem="0">Hoje</button>':''}<button data-sem="1" aria-label="Próxima semana"${semOff>=0?' disabled':''}>›</button></div></div><div class="week">${wk}</div>${wt}${semOff?det:''}</div>
+ ${semOff===0?`<div class="panel"><div class="top"><h2>Semana passada · ${adher(pw)}%</h2><button data-sem="-1">Ver por dia</button></div><div class="mut">${br(pw)} a ${br(add(pw,6))}</div>${wprev}</div>`:''}
  <div class="panel"><h2>Seu cronograma</h2><div class="tw"><table>${plan}</table></div></div>`}
 
 function chart(pts,max,ref,kind,empty){if(!pts.length)return `<div class="mut">${empty}</div>`;
